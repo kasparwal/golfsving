@@ -1,5 +1,6 @@
 // Visning av lagrede svinger: skjema, liste, sammenligning, graf, eksport og import.
-import { PHASES, PHASE_NAMES } from "./analysis.js";
+import { PHASES, PHASE_NAMES, ZONES, drillFor, format } from "./analysis.js";
+import { evaluate, NEED } from "./goal.js";
 import { allSwings, putSwing, putMany, deleteSwing, compare, series, exportText, parseImport } from "./history.js";
 
 const $ = (id) => document.getElementById(id);
@@ -7,6 +8,14 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 const day = (d) => new Date(d).toLocaleString("nb-NO", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const VIEW = { front: "Forfra", back: "Bakfra" };
 let swings = [], picked = [], current = null, view = null;
+let goal = readGoal();
+
+function readGoal() {
+  try {
+    const g = JSON.parse(localStorage.getItem("golfsving-goal"));
+    return g && ZONES[g.key] && VIEW[g.view] && typeof g.start === "string" ? g : null;
+  } catch { return null; }
+}
 
 const say = (text) => { $("historyStatus").textContent = text; $("historyStatus").hidden = !text; };
 
@@ -30,7 +39,7 @@ export async function saveSwing({ key, ...result }) {
   await refresh();
 }
 export function notSaved(text) {
-  current = null; $("saved").hidden = true; $("notSaved").hidden = !text; $("notSaved").textContent = text;
+  current = null; $("goalNow").hidden = true; $("saved").hidden = true; $("notSaved").hidden = !text; $("notSaved").textContent = text;
 }
 
 export async function refresh() {
@@ -39,7 +48,7 @@ export async function refresh() {
   $("history").hidden = false;
   $("historyEmpty").hidden = swings.length > 0;
   $("export").hidden = !swings.length;
-  list(); comparison(); trend();
+  list(); comparison(); trend(); showGoal();
 }
 
 function list() {
@@ -80,18 +89,70 @@ function comparison() {
     el("td", { textContent: r.a }), el("td", { textContent: r.b }), el("td", { textContent: r.change }))));
 }
 
+// ---------- Treningsmål ----------
+export function setGoal(key, forView, club = current?.club || "") {
+  if (goal && !confirm("Du har allerede et treningsmål. Vil du bytte?")) return;
+  // Svingen du ser på nå, hører til utgangspunktet. Målet gjelder svinger etter den.
+  goal = { key, view: forView, club, start: new Date().toISOString() };
+  storeGoal();
+  $("goal").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function storeGoal() {
+  try { goal ? localStorage.setItem("golfsving-goal", JSON.stringify(goal)) : localStorage.removeItem("golfsving-goal"); } catch { say("Målet kunne ikke lagres på enheten."); }
+  showGoal();
+  if (!$("trend").hidden) { if (goal) { view = goal.view; } trend(goal?.key); }
+}
+
+function showGoal() {
+  $("goal").hidden = !goal;
+  $("goalNow").hidden = true;
+  const last = swings.at(-1);
+  $("goalNew").hidden = !!goal || !last;
+  if (!goal) {
+    if (!last) return;
+    const keep = [$("goalMetric").value, $("goalClub").value];
+    const options = Object.entries(last.metrics).filter(([k]) => ZONES[k]);
+    $("goalMetric").replaceChildren(...options.map(([k, m]) => el("option", { value: k, textContent: m.label, selected: k === keep[0] })));
+    const clubs = [...new Set(swings.map((s) => s.club).filter(Boolean))];
+    $("goalClub").replaceChildren(el("option", { value: "", textContent: "Alle køller" }), ...clubs.map((c) => el("option", { value: c, textContent: c, selected: c === (keep[1] || last.club) })));
+    return;
+  }
+  const r = evaluate(swings, goal), sample = r.metric || swings.findLast((s) => s.metrics[goal.key])?.metrics[goal.key];
+  const text = (v) => format({ ...sample, value: v, unsure: false });
+  $("goalTitle").textContent = `Treningsmål: ${sample?.label || "venter på svinger"}`;
+  $("goalDrill").textContent = `Øvelse: ${drillFor(goal.key, r.base ?? sample?.value ?? 0)}`;
+  const where = `${VIEW[goal.view]}, ${goal.club || "alle køller"}`;
+  if (!r.ready) {
+    $("goalState").textContent = `Analyser ${r.missing} ${r.missing === 1 ? "sving" : "svinger"} til, så appen kjenner utgangspunktet ditt.`;
+    $("goalFacts").textContent = where;
+    return;
+  }
+  const left = NEED - r.recent;
+  $("goalState").textContent = r.overall === null ? `Utgangspunktet er klart. Analyser ${left} ${left === 1 ? "ny sving" : "nye svinger"} for å se om noe har endret seg.`
+    : r.overall === "better" ? `Tydelig bedre enn utgangspunktet.${r.inside ? " Du er nå innenfor målet." : " Fortsett med samme øvelse."}`
+    : r.overall === "worse" ? "Tydelig lenger unna målet enn før. Ta det roligere, og sjekk at skjelettet og posisjonene stemmer."
+    : `Ingen sikker endring ennå. Forskjellen kan være vanlig variasjon.${r.startedInside ? " Du var innenfor målet fra start, så en annen måling gir kanskje mer." : ""}`;
+  $("goalFacts").textContent = `${where}. Utgangspunkt: ${text(r.base)} fra ${r.count} svinger.${r.now === null ? "" : ` Nå: ${text(r.now)} fra ${r.recent === 1 ? "siste sving" : `de siste ${r.recent}`}.`} En enkelt sving varierer normalt med ±${format({ ...sample, value: r.margin, signed: false, unsure: false }).replace(":1", "")}.`;
+  const v = current && r.each[current.id];
+  if (v) {
+    $("goalNow").textContent = `Treningsmål, ${sample.label.toLowerCase()}: ${format(current.metrics[goal.key])}. ` +
+      { better: "Tydelig bedre enn utgangspunktet.", worse: "Tydelig lenger unna målet enn utgangspunktet.", same: "Innenfor din vanlige variasjon." }[v];
+    $("goalNow").hidden = false;
+  }
+}
+
 // ---------- Graf: én måling, én linje ----------
 const NS = "http://www.w3.org/2000/svg";
 const svg = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
 
-function trend() {
+function trend(choose) {
   const views = ["front", "back"].filter((v) => swings.filter((s) => s.view === v).length >= 2);
   $("trend").hidden = !views.length;
   if (!views.length) return;
   if (!views.includes(view)) view = views[0];
   $("trendView").replaceChildren(...views.map((v) => el("option", { value: v, textContent: VIEW[v], selected: v === view })));
   $("trendView").parentElement.hidden = views.length < 2;
-  const metrics = swings.findLast((s) => s.view === view).metrics, before = $("trendMetric").value;
+  const metrics = swings.findLast((s) => s.view === view).metrics, before = choose || $("trendMetric").value || (goal?.view === view ? goal.key : "");
   $("trendMetric").replaceChildren(...Object.entries(metrics).map(([k, m]) => el("option", { value: k, textContent: m.label, selected: k === before })));
   plot();
 }
@@ -106,13 +167,16 @@ function plot() {
   if (pts.length < 2) return;
   const W = $("chart").clientWidth || 340, H = 200, L = 40, R = 16, T = 14, B = 26;
   const vals = pts.map((p) => p.value);
-  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const g = goal?.key === key && goal.view === view ? evaluate(swings, goal) : null, band = g?.ready ? g.band : null;
+  let lo = Math.min(...vals, ...(band || [])), hi = Math.max(...vals, ...(band || []));
+  if (band) $("trendNote").textContent += " Det grå feltet er din vanlige variasjon ved utgangspunktet for treningsmålet.";
   const least = key === "tempo" ? 1 : 10; // unngå at bittesmå forskjeller ser store ut
   if (hi - lo < least) { const m = (hi + lo) / 2; lo = m - least / 2; hi = m + least / 2; }
   const raw = (hi - lo) / 3, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((f) => f * mag).find((s) => s >= raw);
   lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
   const x = (i) => L + ((W - L - R) * i) / (pts.length - 1), y = (v) => T + ((H - T - B) * (hi - v)) / (hi - lo);
   const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": `${label}: fra ${pts[0].text} til ${pts.at(-1).text} over ${pts.length} svinger` });
+  if (band) root.append(svg("rect", { x: L, width: W - L - R, y: y(band[1]), height: y(band[0]) - y(band[1]), class: "band" }));
   for (let v = lo; v <= hi + step / 2; v += step) {
     root.append(svg("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" }));
     const t = svg("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }); t.textContent = v.toFixed(step < 1 ? 1 : 0).replace(".", ",").replace("-", "−"); root.append(t);
@@ -171,6 +235,8 @@ for (const id of ["club", "note"]) $(id).onchange = async () => {
   refresh();
 };
 $("trendMetric").onchange = plot;
+$("goalStart").onclick = () => setGoal($("goalMetric").value, swings.at(-1).view, $("goalClub").value);
+$("goalEnd").onclick = () => { if (confirm("Avslutte treningsmålet? Svingene dine beholdes.")) { goal = null; storeGoal(); } };
 $("trendView").onchange = () => { view = $("trendView").value; trend(); };
 $("export").onclick = save;
 $("import").onchange = (e) => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = ""; };

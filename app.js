@@ -1,5 +1,5 @@
 import { PHASES, PHASE_NAMES, prepare, detectPhases, measure, advise, guessView, format } from "./analysis.js";
-import { saveSwing, notSaved } from "./history-view.js";
+import { saveSwing, notSaved, setGoal } from "./history-view.js";
 
 const LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
@@ -193,7 +193,8 @@ async function render(warn = "") {
   $("advice").replaceChildren(...(tips.length ? tips.map((a) => el("div", { className: "tip" },
     el("h3", { textContent: a.title }), el("p", { textContent: a.why }),
     el("p", {}, el("strong", { textContent: "Øvelse: " }), a.drill),
-    el("p", { className: "measure", textContent: `${a.metric.label}: ${format(a.metric)}${a.metric.rough ? " (omtrentlig)" : ""}` })))
+    el("p", { className: "measure", textContent: `${a.metric.label}: ${format(a.metric)}${a.metric.rough ? " (omtrentlig)" : ""}` }),
+    el("button", { textContent: "Sett som treningsmål", onclick: () => setGoal(a.key, view) })))
     : [el("div", { className: "tip" }, el("p", { textContent: (unsure ? "Målingene er for usikre til å gi gode råd. " : "Ingen av målingene skiller seg tydelig ut. ") + "Film flere svinger fra samme sted og se om tallene er like fra gang til gang." }))]));
 
   $("metrics").replaceChildren(...Object.values(m).map((x) => el("tr", {}, el("th", { scope: "row", textContent: x.label }),

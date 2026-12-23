@@ -60,6 +60,7 @@
     </section>
 
     <section id="result" hidden aria-label="Resultat">
+      <p id="goalNow" class="verdict" hidden></p>
       <h2>Øv på dette</h2>
       <div id="advice"></div>
       <div id="saved" hidden>
@@ -81,6 +82,22 @@
   <section id="history" aria-label="Mine svinger" hidden>
     <h2>Mine svinger</h2>
     <p id="historyEmpty" class="note">Svingene du analyserer, blir lagret her på enheten, så du kan sammenligne dem.</p>
+    <div id="goal" class="tip" hidden>
+      <h3 id="goalTitle"></h3>
+      <p id="goalState"></p>
+      <p id="goalDrill"></p>
+      <p id="goalFacts" class="measure"></p>
+      <button id="goalEnd">Avslutt målet</button>
+    </div>
+    <details id="goalNew" hidden>
+      <summary>Sett et treningsmål</summary>
+      <div class="controls">
+        <label>Måling <select id="goalMetric"></select></label>
+        <label>Kølle <select id="goalClub"></select></label>
+        <button id="goalStart">Start målet</button>
+      </div>
+      <p class="note">Appen bruker svingene du allerede har som utgangspunkt, og trenger minst tre. Velg én kølle for sikrest sammenligning.</p>
+    </details>
     <div id="trend" hidden>
       <div class="controls">
         <label>Måling <select id="trendMetric"></select></label>

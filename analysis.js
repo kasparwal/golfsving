@@ -231,6 +231,13 @@ const RULES = [
     drill: "Øv baksving med litt bøy i bakre kne, og stopp to sekunder på toppen." },
 ];
 
+// Området der hver regel over ikke slår ut. Brukes av treningsmålene.
+export const ZONES = {
+  tempo: [2.2, 4.2], headTop: [-15, 15], headImpact: [-Infinity, 12], hipTop: [-12, Infinity], hipImpact: [4, Infinity],
+  leadArm: [140, Infinity], spineImpact: [-8, Infinity], hipBall: [-Infinity, 10], headUp: [-12, 12], kneeTop: [-Infinity, 20],
+};
+export const drillFor = (key, value) => (RULES.filter((r) => r.key === key).sort((a, b) => b.over(value) - a.over(value))[0] || {}).drill || "";
+
 export function advise(m, view) {
   return RULES
     .filter((r) => (!r.view || r.view === view) && m[r.key] && Number.isFinite(m[r.key].value) && !m[r.key].unsure)
@@ -238,7 +245,7 @@ export function advise(m, view) {
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 2)
-    .map(({ title, why, drill, metric }) => ({ title, why, drill, metric }));
+    .map(({ key, title, why, drill, metric }) => ({ key, title, why, drill, metric }));
 }
 
 export function format(x) {

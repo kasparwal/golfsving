@@ -1,4 +1,5 @@
-import { prepare, detectPhases, measure, advise, guessView, format } from "../analysis.js";
+import { evaluate } from "../goal.js";
+import { prepare, detectPhases, measure, advise, guessView, format, ZONES } from "../analysis.js";
 import { compare, series, exportText, parseImport } from "../history.js";
 import { swing, TRUE } from "./synthetic.js";
 const log = globalThis.print || console.log;
@@ -62,5 +63,26 @@ const backAgain = parseImport(exportText([A1, B1]));
 ok("eksport og import gir samme data", backAgain.length === 2 && compare(backAgain[0], backAgain[1]).every((x, i) => x.change === compare(A1, B1)[i].change));
 const rejects = (t) => { try { parseImport(t); return false; } catch (e) { return e.message === "format"; } };
 ok("ugyldige filer avvises", ["x", "{}", "null", exportText([{ ...A1, shots: { ...shots, top: "https://example.com/x.jpg" } }]), exportText([{ ...A1, date: "tull" }]), exportText([null])].every(rejects));
+// Treningsmål
+const mk = (vals, day0, key = "headTop", unit = "%") => vals.map((v, i) => ({ id: day0 + "-" + i, date: new Date(Date.UTC(2026, 0, day0 + i)).toISOString(), view: "front", club: "7-jern", metrics: { [key]: { label: key, value: v, unit } } }));
+const G = { key: "headTop", view: "front", club: "7-jern", start: new Date(Date.UTC(2026, 0, 10)).toISOString() };
+const old = mk([-34, -28, -31, -36, -30], 1);
+const ev = (now, g = G, o = old) => evaluate([...o, ...now], g);
+ok("trenger tre svinger først", ev(mk([-30], 11), G, []).missing === 2);
+ok("tydelig bedre", ev(mk([-14, -12, -16], 11)).overall === "better");
+ok("liten endring er vanlig variasjon", ev(mk([-28, -30, -29], 11)).overall === "same");
+ok("tydelig verre", ev(mk([-55, -52, -50], 11)).overall === "worse");
+ok("for langt til andre siden er ikke bedre", ev(mk([45, 48, 50], 11)).overall === "worse");
+ok("bedre innenfor målet teller ikke som endring", evaluate([...mk([-5, -4, -6], 1), ...mk([12, 13, 12], 11)], G).overall === "same");
+ok("to nye svinger er for lite til samlet dom", ev(mk([-14, -12], 11)).overall === null && ev(mk([-14, -12], 11)).each["11-0"] === "better");
+ok("andre køller telles ikke", ev(mk([-14, -12, -16], 11).map((s) => ({ ...s, club: "Driver" }))).recent === 0);
+ok("mangler tidligere svinger: de første nye blir utgangspunkt", ev(mk([-30, -31, -33, -10, -11, -10], 11), G, []).overall === "better");
+let wrong = 0, seedV = 7; const rand = () => (seedV = (seedV * 16807) % 2147483647) / 2147483647;
+const gauss = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
+for (let i = 0; i < 4000; i++) { const g = () => -30 + 6 * gauss(); if (ev(mk([g(), g(), g()], 11), G, mk([g(), g(), g(), g(), g()], 1)).overall !== "same") wrong++; }
+ok("uendret sving gir falsk melding i høyst ca 10 %", wrong / 4000 < 0.11, (100 * wrong / 4000).toFixed(1) + " %");
+ok("sonene følger rådene", Object.entries(ZONES).every(([k, z]) => z.filter(Number.isFinite).every((e) => {
+  const tip = (v) => advise({ [k]: { value: v, unit: "%" } }, "front").length + advise({ [k]: { value: v, unit: "%" } }, "back").length;
+  const out = e === z[0] ? -0.1 : 0.1; return tip(e + out) > 0 && tip(e - out) === 0; })));
 log(failed ? `${failed} FEILET` : "ALLE BESTÅTT");
 globalThis.testFailed = failed;

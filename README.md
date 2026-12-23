@@ -12,5 +12,6 @@ hentes fra jsDelivr og Google, så internett trengs første gang.
 - `analysis.js` – finner svingfasene, måler og velger råd (grensene ligger i `RULES`)
 - `app.js` – video, kroppsgjenkjenning og visning
 - `history.js` / `history-view.js` – lagrede svinger (IndexedDB på enheten), sammenligning, graf, eksport og import
+- `goal.js` – treningsmål: om en endring er større enn vanlig variasjon (90 %-grenser)
 - `test/run.js` – tester med kunstige svinger:
   `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m test/run.js`
