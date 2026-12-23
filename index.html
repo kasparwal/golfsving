@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Siden kan bare hente fra sin egen adresse og de to stedene modellen ligger, så videoen ikke kan sendes andre steder. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; form-action 'none'">
+<title>Golfsving</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f6f8f7">
+<meta name="apple-mobile-web-app-title" content="Golfsving">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Golfsving</h1>
+  <p>Videoen blir på enheten din.</p>
+</header>
+<main>
+  <section id="setup" aria-label="Velg video">
+    <label class="file" id="drop">
+      <input type="file" id="file" accept="video/*,.mov,.mp4,.m4v,.webm">
+      <strong id="fileName">Velg en svingvideo</strong>
+      <span id="fileHint">fra kamerarullen eller en mappe</span>
+    </label>
+    <fieldset>
+      <legend>Filmet</legend>
+      <label><input type="radio" name="view" value="front" checked> Forfra</label>
+      <label><input type="radio" name="view" value="back"> Bakfra langs siktelinjen</label>
+    </fieldset>
+    <fieldset>
+      <legend>Du slår</legend>
+      <label><input type="radio" name="hand" value="right" checked> Høyrehendt</label>
+      <label><input type="radio" name="hand" value="left"> Venstrehendt</label>
+    </fieldset>
+    <button id="analyse" class="primary" disabled>Analyser svingen</button>
+  </section>
+
+  <p id="status" role="status" hidden></p>
+  <progress id="progress" max="1" value="0" hidden aria-label="Analyserer"></progress>
+
+  <div id="work" hidden>
+    <section id="viewer" aria-label="Video">
+      <div id="stage"><video id="video" playsinline muted preload="auto"></video><canvas id="overlay"></canvas></div>
+      <input type="range" id="scrub" min="0" max="1" step="0.001" value="0" aria-label="Posisjon i videoen">
+      <div class="controls">
+        <button id="prev" aria-label="Forrige bilde">◀︎</button>
+        <button id="play">Spill av</button>
+        <button id="next" aria-label="Neste bilde">▶︎</button>
+        <label>Fart <select id="rate"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option></select></label>
+        <label><input type="checkbox" id="skeleton" checked> Skjelett</label>
+      </div>
+      <div class="controls" id="trim">
+        <button id="setFrom">Start her</button>
+        <button id="setTo">Slutt her</button>
+        <span id="range">Hele videoen analyseres</span>
+      </div>
+    </section>
+
+    <section id="result" hidden aria-label="Resultat">
+      <h2>Øv på dette</h2>
+      <div id="advice"></div>
+      <h2>Nøkkelposisjoner</h2>
+      <p class="note">Stemmer ikke et bilde? Finn riktig sted i videoen og trykk «Bruk bildet i videoen» under posisjonen.</p>
+      <div id="phases"></div>
+      <h2>Målinger</h2>
+      <table><tbody id="metrics"></tbody></table>
+      <p class="note">Prosent er av overkroppslengden din. Pluss sideveis er mot målet. «Omtrentlig» betyr at ett kamera ikke kan måle dette nøyaktig. Rådene bygger på tommelfingerregler, så bruk tallene mest til å sammenligne dine egne svinger filmet fra samme sted.</p>
+    </section>
+  </div>
+
+  <section id="tips">
+    <h2>Slik filmer du</h2>
+    <ul>
+      <li>Stativ i hoftehøyde, hele kroppen og hendene synlige gjennom hele svingen.</li>
+      <li>Film alltid fra samme sted: rett forfra, eller bakfra langs siktelinjen.</li>
+      <li>120 eller 240 bilder i sekundet gir best treffbilde. Varierer farten underveis i videoen, blir tempoet feil.</li>
+      <li>Én person i bildet, og helst én sving per video.</li>
+    </ul>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

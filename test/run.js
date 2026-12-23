@@ -1,0 +1,54 @@
+import { prepare, detectPhases, measure, advise, guessView, format } from "../analysis.js";
+import { swing, TRUE } from "./synthetic.js";
+const log = globalThis.print || console.log;
+let failed = 0;
+const ok = (name, cond, info = "") => { if (!cond) failed++; log((cond ? "OK   " : "FEIL ") + name + " " + info); };
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+const A = 9 / 16;
+const run = (o, view = o.view || "front", hand = "right") => {
+  const d = prepare(swing(o), A), ph = detectPhases(d);
+  if (!ph) return { d, ph };
+  const m = measure(d, ph, { view, hand });
+  return { d, ph, m, tips: advise(m, view).map((a) => a.title) };
+};
+const times = (r) => Object.entries(r.ph || {}).map(([k, i]) => k + "=" + r.d.t[i].toFixed(2)).join(" ");
+const phasesOk = (r, tol, off = 0) => r.ph && ["address", "top", "impact"].every((k) => near(r.d.t[r.ph[k]], TRUE[k] + off, tol));
+
+for (const fps of [30, 60, 120]) for (const noise of [0, 0.006]) {
+  const r = run({ fps, noise }); ok(`faser ${fps} fps, støy ${noise}`, phasesOk(r, 0.15), times(r));
+}
+const good = run({});
+ok("god sving gir ingen råd", good.tips.length === 0, good.tips.join("; "));
+ok("tempo ca 3:1", near(good.m.tempo.value, 3, 0.6), format(good.m.tempo));
+ok("skulderrotasjon ca 90", near(good.m.shoulderTurn.value, 90, 5), format(good.m.shoulderTurn));
+ok("hofterotasjon ca 45", near(good.m.hipTurn.value, 45, 4), format(good.m.hipTurn));
+const sway = run({ headSway: 0.4 });
+ok("hodebevegelse −40 %", near(sway.m.headTop.value, -40, 3), format(sway.m.headTop));
+ok("hodebevegelse gir råd", /Hodet flytter/.test(sway.tips[0]), sway.tips.join("; "));
+const slide = run({ hipSlide: 0.3 });
+ok("hofteglidning gir råd", slide.tips.some((x) => /Hoftene glir/.test(x)), slide.tips.join("; "));
+const left = run({ hipSlide: 0.3, mirror: true }, "front", "left");
+ok("venstrehendt gir samme tall", near(left.m.hipTop.value, slide.m.hipTop.value, 1), format(left.m.hipTop) + " / " + format(slide.m.hipTop));
+const rise = run({ view: "back", rise: 18 });
+ok("reiser seg: −18°", near(rise.m.spineImpact.value, -18, 3), format(rise.m.spineImpact));
+ok("reiser seg gir råd", rise.tips.some((x) => /reiser deg/.test(x)), rise.tips.join("; "));
+const ball = run({ view: "back", hipBall: 0.25 });
+ok("hofter mot ballen gir råd", ball.tips.some((x) => /mot ballen/.test(x)), ball.tips.join("; "));
+ok("kameravinkel gjenkjennes", guessView(good.d, good.ph) === "front" && guessView(rise.d, rise.ph) === "back");
+const holes = swing({}).map((f, i) => (i % 5 === 0 || (i > 118 && i < 124) ? { t: f.t, lm: null, world: null } : f));
+const hd = prepare(holes, A), hp = detectPhases(hd);
+ok("tåler bilder uten person", hp && near(hd.t[hp.top], TRUE.top, 0.12) && near(hd.t[hp.impact], TRUE.impact, 0.12));
+const two = [...swing({}).map((f) => ({ ...f, t: f.t * 2 })), ...swing({}).map((f) => ({ ...f, t: f.t + 7.5 }))];
+const td = prepare(two, A), tp = detectPhases(td);
+ok("velger slaget, ikke rolig prøvesving", tp && near(td.t[tp.impact], 9.7, 0.15), tp && td.t[tp.impact].toFixed(2));
+const still = swing({}).map((f) => ({ ...f, lm: swing({ end: 0 })[0].lm }));
+ok("stillestående person gir ingen sving", detectPhases(prepare(still, A)) === null);
+ok("ingen person gir null", prepare([{ t: 0, lm: null, world: null }], A) === null);
+const odd = prepare(swing({}), A);
+odd.world[good.ph.top] = odd.world[good.ph.top].map((q) => ({ ...q, x: -q.x, z: -q.z }));
+const om = measure(odd, good.ph, { view: "front", hand: "right" });
+ok("urimelig rotasjon merkes usikker", om.hipTurn.unsure && format(om.hipTurn) === "Usikker", String(Math.round(om.hipTurn.value)));
+const early = measure(good.d, { ...good.ph, address: good.ph.top - 5 }, { view: "front", hand: "right" });
+ok("urimelig tempo gir ikke råd", early.tempo.unsure && !advise(early, "front").some((a) => /Baksvingen/.test(a.title)));
+log(failed ? `${failed} FEILET` : "ALLE BESTÅTT");
+globalThis.testFailed = failed;

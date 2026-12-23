@@ -1,0 +1,15 @@
+# Golfsving
+
+Lokal nettside som analyserer en video av golfsvingen din.
+
+**På telefon:** åpne https://kasparwal.github.io/golfsving/ og legg siden til på hjemskjermen.
+
+**På Mac uten nett-versjonen:** dobbeltklikk `Start golfsving.command`. Lukk terminalvinduet for å stoppe.
+
+Videoen behandles i nettleseren og sendes ikke ut av enheten. Biblioteket (MediaPipe 1.5.0) og kroppsmodellen
+hentes fra jsDelivr og Google, så internett trengs første gang.
+
+- `analysis.js` – finner svingfasene, måler og velger råd (grensene ligger i `RULES`)
+- `app.js` – video, kroppsgjenkjenning og visning
+- `test/run.js` – tester med kunstige svinger:
+  `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m test/run.js`
