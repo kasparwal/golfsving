@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Siden kan bare snakke med sin egen adresse, de to stedene kroppsmodellen ligger, og Claude (bare når du bruker chatten). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com https://api.anthropic.com blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; form-action 'none'">
+<!-- Siden kan bare snakke med sin egen adresse og de to stedene kroppsmodellen ligger, så videoen ikke kan sendes andre steder. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; form-action 'none'">
 <title>Golfsving</title>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -21,7 +21,7 @@
 <nav aria-label="Deler av appen">
   <button id="go-swing" aria-current="page">Sving</button>
   <button id="go-technique">Teknikk</button>
-  <button id="go-chat">Spør Claude</button>
+  <button id="go-rounds">Runder</button>
 </nav>
 <main>
 <div id="tab-swing">
@@ -69,7 +69,6 @@
       <p id="goalNow" class="verdict" hidden></p>
       <h2>Øv på dette</h2>
       <div id="advice"></div>
-      <button id="askSwing" hidden>Spør Claude om denne svingen</button>
       <div id="saved" hidden>
         <p class="note">Lagret på denne enheten.</p>
         <label>Kølle <input id="club" list="clubs" maxlength="40" autocomplete="off"></label>
@@ -149,41 +148,75 @@
   <article id="topic"></article>
 </div>
 
-<div id="tab-chat" hidden>
-  <section id="keyBox" aria-label="Koble til Claude">
-    <h2>Koble til Claude</h2>
-    <p>Chatten bruker din egen API-nøkkel fra Anthropic. Den er en egen konto med egen betaling, og bruken trekkes ikke fra et vanlig Claude-abonnement. Et svar koster vanligvis under en krone, og appen viser omtrent hva samtalen har kostet.</p>
-    <ol>
-      <li>Logg inn på <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener">platform.claude.com</a> og fyll på litt kreditt under Billing. Har du Max, Ultra eller Team, kan du hente månedlige API-kreditter på claude.ai under Settings, Billing.</li>
-      <li>Lag en nøkkel som er begrenset til ett arbeidsområde (Scope), og gi den gjerne en utløpsdato.</li>
-      <li>Kopier nøkkelen og lim den inn her.</li>
-    </ol>
-    <form id="keyForm">
-      <label>API-nøkkel <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
-      <button id="keySave" class="primary">Koble til</button>
-    </form>
-    <p id="keyStatus" class="note warn" role="status" hidden></p>
-    <p class="note">Nøkkelen lagres bare i denne appen på denne enheten og sendes bare til Anthropic. Alle som får tak i den, kan bruke av kreditten din, så ikke del den. Du kan slette den på platform.claude.com når som helst.</p>
-  </section>
-  <section id="chatBox" aria-label="Samtale med Claude" hidden>
-    <p id="chatEmpty" class="note">Spør om hva som helst i golfen din. Legg ved en lagret sving eller et bilde, for eksempel av grepet, så blir svaret bedre.</p>
-    <ul id="messages"></ul>
-    <p id="chatStatus" role="status" hidden></p>
-    <form id="askForm">
-      <div id="askBox">
-        <textarea id="ask" rows="3" maxlength="4000" aria-label="Spørsmål til Claude" placeholder="For eksempel: Jeg slicer med driveren. Hva gjør jeg?"></textarea>
-        <div class="controls">
-          <label class="pick">Sving <select id="chatSwing"></select></label>
-          <label class="button"><span id="photoName">Legg ved bilde</span> <input type="file" id="photo" accept="image/*"></label>
-          <button id="send" class="primary">Send</button>
-        </div>
-        <div id="photoShow" hidden><img id="photoImg" alt="Bildet som legges ved"> <button type="button" id="photoDrop">Fjern bildet</button></div>
+<div id="tab-rounds" hidden>
+  <p id="roundStatus" role="status" class="note warn" hidden></p>
+  <div id="roundList">
+    <section id="sgAll" aria-label="Samlet" hidden>
+      <h2>Strokes gained: <span id="sgAllHead"></span></h2>
+      <p id="sgAllNote" class="note"></p>
+      <div id="sgAllBars"></div>
+      <div id="sgLevel">
+        <h3>Mot andre på ditt nivå</h3>
+        <p id="levelText"></p>
+        <button id="levelTip" hidden>Se teknikk og øvelse</button>
+        <table class="level"><thead><tr><th scope="col">Per 18 hull</th><th scope="col">Du</th><th scope="col">Vanlig</th><th scope="col">Forskjell</th></tr></thead><tbody id="levelRows"></tbody></table>
+        <p class="note">«Vanlig» er hvordan tapet pleier å fordele seg hos amatører som taper like mange slag totalt som deg. Det bygger på en studie av rundt 500 runder, så bruk det som en pekepinn.</p>
       </div>
-    </form>
-    <p class="note">Det du skriver, bildet og svingen du velger (fire bilder av deg, målinger, kølle og notat) sendes til Anthropic. Videoen sendes aldri. Claude kan ta feil, og ser bare stillbilder.</p>
-    <p id="chatCost" class="note"></p>
-    <div class="controls"><button type="button" id="chatNew" hidden>Ny samtale</button><button type="button" id="keyRemove">Fjern nøkkelen</button></div>
-  </section>
+    </section>
+    <section aria-label="Runder">
+      <h2>Ny runde</h2>
+      <form id="roundForm">
+        <label>Bane <input id="course" list="courses" maxlength="60" autocomplete="off"></label><datalist id="courses"></datalist>
+        <label>Dato <input id="roundDate" type="date"></label>
+        <label>Hull <select id="holeCount"><option>18</option><option>9</option></select></label>
+        <button class="primary">Start runden</button>
+      </form>
+      <p id="roundsEmpty" class="note">For hvert slag velger du hvor ballen ligger og hvor langt det er til hullet. Appen regner ut hvor mange slag du vinner eller taper i hver del av spillet. Du kan legge inn underveis eller etterpå, og alt lagres med en gang.</p>
+      <ul id="rounds" class="rows"></ul>
+      <div class="controls"><button id="roundExport" hidden>Eksporter runder</button><label class="button">Importer <input type="file" id="roundImport" accept=".json,application/json"></label></div>
+      <p class="note">Rundene ligger bare på denne enheten. Eksporter dem av og til. Neste gang du velger samme bane, fylles par og lengder inn for deg.</p>
+      <details><summary>Slik regnes det ut</summary>
+        <p class="note">Hvert sted på banen har et snitt for hvor mange slag en PGA Tour-spiller trenger derfra. Et slag er verdt forskjellen mellom snittet før og etter, minus slaget du brukte. Tabellene er fra Mark Broadie, «Assessing Golfer Performance on the PGA TOUR» (2012), og PGA Tours tall for putting fra 2010. Nivåsammenligningen er fra Broadie (2008). Utslag er første slag på par 4 og 5. Innspill er andre slag fra mer enn 91 meter (100 yard), og nærspill er kortere slag utenfor green.</p>
+      </details>
+    </section>
+  </div>
+  <div id="roundEdit" hidden>
+    <div class="controls top"><button id="roundBack">◀︎ Alle runder</button><strong id="roundName"></strong></div>
+    <div id="holes" role="group" aria-label="Velg hull"></div>
+    <section id="hole" aria-label="Hull">
+      <h2 id="holeHead"></h2>
+      <div class="controls">
+        <label>Par <select id="holePar"><option>3</option><option>4</option><option>5</option></select></label>
+        <label>Lengde <input id="holeLength" inputmode="decimal" autocomplete="off" size="5" placeholder="meter"> m</label>
+      </div>
+      <ol id="shots" class="rows"></ol>
+      <form id="shotForm">
+        <div id="next">
+          <div id="lies" role="group" aria-label="Hvor ligger ballen nå?"></div>
+          <label><span id="leftLabel"></span> <input id="left" inputmode="decimal" autocomplete="off"></label>
+          <label class="check"><input type="checkbox" id="penalty"> Slaget kostet ett straffeslag (vann, dropp)</label>
+          <p id="shotError" class="note warn" role="alert" hidden></p>
+          <div class="controls"><button class="primary">Legg til</button><button type="button" id="holed">Ballen gikk i hull</button></div>
+          <button type="button" id="again"></button>
+        </div>
+      </form>
+      <div id="holeDone" hidden><p id="holeSum"></p><button id="nextHole" class="primary"></button></div>
+      <button id="undo" hidden>Angre siste</button>
+      <p class="note">«Hindret» er når trær eller annet gjør at du ikke kan slå mot hullet. Kanten rundt green regnes som fairway.</p>
+    </section>
+    <section id="roundResult" aria-label="Resultat for runden" hidden>
+      <p id="resultNone" class="note">Ingen hull er ferdige ennå.</p>
+      <div id="resultBody">
+        <h2 id="resultHead"></h2>
+        <div id="resultBars"></div>
+        <div id="worstBox"><h3>Slagene som kostet mest</h3><ul id="worst" class="rows"></ul></div>
+        <div id="bestBox"><h3>Beste slag</h3><ul id="best" class="rows"></ul></div>
+        <h3>Tall fra runden</h3>
+        <table><tbody id="resultFacts"></tbody></table>
+      </div>
+    </section>
+    <div class="controls foot"><button id="showResult">Resultat så langt</button><button id="roundDelete">Slett runden</button></div>
+  </div>
 </div>
 </main>
 <script type="module" src="app.js"></script>

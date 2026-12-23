@@ -2,6 +2,7 @@
 import { PHASES, PHASE_NAMES, ZONES, drillFor, format } from "./analysis.js";
 import { evaluate, NEED } from "./goal.js";
 import { allSwings, putSwing, putMany, deleteSwing, compare, series, exportText, parseImport } from "./history.js";
+import { shareFile } from "./share.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -37,7 +38,6 @@ export async function saveSwing({ key, ...result }) {
     $("notSaved").textContent = "Svingen kunne ikke lagres på enheten. Sjekk at det er ledig plass, og at du ikke bruker privat nettlesing.";
   }
   await refresh();
-  return current?.id;
 }
 export function notSaved(text) {
   current = null; $("goalNow").hidden = true; $("saved").hidden = true; $("notSaved").hidden = !text; $("notSaved").textContent = text;
@@ -208,15 +208,7 @@ function plot() {
 }
 
 // ---------- Eksport og import ----------
-async function save() {
-  const file = new File([exportText(swings)], `golfsving-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
-  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; }
-  }
-  const a = el("a", { href: URL.createObjectURL(file), download: file.name });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-}
+const save = () => shareFile(`golfsving-${new Date().toISOString().slice(0, 10)}.json`, exportText(swings));
 export async function importFile(file) {
   try {
     const incoming = parseImport(await file.text()), have = new Set(swings.map((s) => s.id));

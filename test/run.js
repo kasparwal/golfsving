@@ -1,7 +1,7 @@
 import { evaluate } from "../goal.js";
 import { prepare, detectPhases, measure, advise, guessView, format, ZONES } from "../analysis.js";
 import { compare, series, exportText, parseImport } from "../history.js";
-import { describe, request, cost, dollars, explain, keyProblem, blocks, bold } from "../chat.js";
+import { expected, gained, summary, average, against, meters, number, exportRounds, parseRounds } from "../sg.js";
 import { TOPICS } from "../technique.js";
 import { swing, TRUE } from "./synthetic.js";
 const log = globalThis.print || console.log;
@@ -86,21 +86,27 @@ ok("uendret sving gir falsk melding i høyst ca 10 %", wrong / 4000 < 0.11, (100
 ok("sonene følger rådene", Object.entries(ZONES).every(([k, z]) => z.filter(Number.isFinite).every((e) => {
   const tip = (v) => advise({ [k]: { value: v, unit: "%" } }, "front").length + advise({ [k]: { value: v, unit: "%" } }, "back").length;
   const out = e === z[0] ? -0.1 : 0.1; return tip(e + out) > 0 && tip(e - out) === 0; })));
-// Chat og teknikk
-const S1 = { ...A1, note: "øvde på tempo" }, about = describe(S1);
-ok("svingen beskrives for Claude", /høyrehendt/.test(about) && /7-jern/.test(about) && /øvde på tempo/.test(about) && /Hode sideveis til toppen: −/.test(about) && /Hodet flytter/.test(about));
-ok("usikre målinger sendes som usikre", /Hofterotasjon til toppen: Usikker\n/.test(describe(rec("c", { m: om }, A1.date))));
-const talk = [{ role: "user", text: "Hei", swing: { shots, about }, photo: "data:image/jpeg;base64,BBBB" }, { role: "assistant", text: "Svar", cut: "x" }, { role: "user", text: "Mer" }];
-const rq = request(talk), c0 = rq.messages[0].content;
-ok("fire svingbilder, ett eget bilde og spørsmålet til slutt", c0.filter((b) => b.type === "image").length === 5 && c0.at(-1).text === "Hei" && c0.some((b) => b.text === about));
-ok("meldinger har bare rolle og innhold", rq.messages.every((m) => Object.keys(m).join() === "role,content") && rq.messages.length === 3);
-ok("bilder fra andre steder sendes ikke", request([{ role: "user", text: "x", photo: "https://example.com/a.jpg" }]).messages[0].content.length === 1);
-ok("kostnad regnes ut", near(cost({ input_tokens: 1e6, output_tokens: 1e5, cache_read_input_tokens: 1e6 }), 6.2, 1e-9) && cost(undefined) === 0 && dollars(0.034) === "0,03 dollar");
-ok("feil forklares", /kreditter/.test(explain(400, "Your credit balance is too low")) && /virker ikke/.test(explain(401)) && /Scope/.test(explain(400, "must include the anthropic-workspace-id header")) && /nettet/.test(explain(undefined, "x")));
-ok("nøkkelformat", !keyProblem("sk-ant-api03-" + "a".repeat(40)) && !!keyProblem("sk-ant-admin01-" + "a".repeat(40)) && !!keyProblem("hei"));
-const bl = blocks("Intro **viktig**\n\n- a\n- b\n\n1. x\n\n2. y\nslutt");
-ok("svar deles i avsnitt og lister", bl.map((b) => b.type + b.lines.length).join() === "p1,ul2,ol2,p1", bl.map((b) => b.type + b.lines.length).join());
-ok("uthevet tekst", bold("a **b** c").map((x) => x.strong).join() === "false,true,false");
-ok("alle tema er komplette", TOPICS.length === 5 && TOPICS.every((t) => t.how.length > 3 && t.faults.length > 2 && t.faults.every((f) => f.length === 2) && t.drill && t.ask));
+// Runder
+const Y = 1 / 1.09361, F = 1 / 3.28084, sh = (lie, dist, pen = 0) => ({ lie, dist, pen });
+ok("tabellverdier", near(expected("tee", 400 * Y), 3.99, 1e-6) && near(expected("rough", 200 * Y), 3.42, 1e-6) && near(expected("fairway", 40 * Y), 2.6, 1e-6) && near(expected("sand", 600 * Y), 6.1, 1e-6) && near(expected("recovery", 10 * Y), 3.45, 1e-6) && near(expected("green", 8 * F), 1.515, 1e-6));
+ok("mellomverdier og ytterkanter", near(expected("fairway", 110 * Y), 2.825, 1e-6) && expected("green", 0.05) < 1.001 && expected("rough", 2) === 2.34 && expected("tee", 60) > 2.7 && near(expected("tee", 620 * Y), 4.85, 1e-6) && expected("green", 60) === 2.382);
+const ex = { par: 3, length: 1, done: true, shots: [sh("fairway", 40 * Y), sh("green", 1 * F)] };
+ok("eksempelet fra artikkelen: +0,6", near(gained(ex, 0), 0.6, 0.005), gained(ex, 0).toFixed(3));
+const h4 = { par: 4, length: 365, done: true, shots: [sh("tee", 365), sh("rough", 150), sh("sand", 15), sh("green", 4), sh("green", 0.5)] };
+ok("slagene summerer til snitt minus score", near(h4.shots.reduce((n, _, i) => n + gained(h4, i), 0), expected("tee", 365) - 5, 1e-9));
+const ob = { par: 4, length: 365, done: false, shots: [sh("tee", 365, 1), sh("tee", 365)] };
+ok("slag ut av banen koster to", near(gained(ob, 0), -2, 1e-9) && gained(ob, 1) === null);
+const h3 = { par: 3, length: 140, done: true, shots: [sh("tee", 140), sh("green", 5), sh("green", 0.4)] }, unplayed = { par: 4, length: 300, done: false, shots: [sh("tee", 300)] };
+const R1 = { id: "r1", date: "2026-05-01", course: "Test", holes: [h4, h3, ...Array.from({ length: 7 }, () => unplayed)] }, s1 = summary(R1);
+ok("sammendrag", s1.holes === 2 && s1.score === 8 && s1.par === 7 && s1.putts === 4 && s1.greens === 1 && s1.fairways === 0 && s1.fairwayHoles === 1);
+ok("grupper", s1.shots.map((x) => x.group).join() === "tee,approach,short,putt,putt,approach,putt,putt" && near(Object.values(s1.groups).reduce((a, b) => a + b, 0), s1.total, 1e-9));
+ok("snitt per 18 hull", near(average([R1]).total, s1.total * 9, 1e-9) && average([{ ...R1, holes: [unplayed] }]) === null);
+const lv = against({ total: -25.2, groups: { tee: -6.4, approach: -10, short: -3.1, putt: -5.7 } });
+ok("nivåsammenligning", near(lv.long.diff, 0, 0.05) && near(lv.short.diff, 2, 0.05) && near(lv.putt.diff, -2, 0.05) && against({ total: -3, groups: {} }) === null);
+ok("meter tolkes", meters("1,5") === 1.5 && meters(" 120 ") === 120 && ["", "0", "-3", "x", "900"].every((x) => meters(x) === null) && number(-1.25) === "−1,3" && number(-0.01) === "0,0");
+ok("runder eksport og import", JSON.stringify(summary(parseRounds(exportRounds([R1]))[0])) === JSON.stringify(s1));
+const no = (t) => { try { parseRounds(t); return false; } catch (e) { return e.message === "format"; } };
+ok("ugyldige rundefiler avvises", ["x", "{}", "null", exportRounds([null]), exportRounds([{ ...R1, date: "i går" }]), exportRounds([{ ...R1, holes: [h4] }]), exportRounds([{ ...R1, holes: R1.holes.map((h) => ({ ...h, shots: [sh("vann", 3)] })) }])].every(no));
+ok("alle tema er komplette", TOPICS.length === 5 && TOPICS.every((t) => t.how.length > 3 && t.faults.length > 2 && t.faults.every((f) => f.length === 2) && t.drill));
 log(failed ? `${failed} FEILET` : "ALLE BESTÅTT");
 globalThis.testFailed = failed;

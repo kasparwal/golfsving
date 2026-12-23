@@ -1,5 +1,5 @@
 // Tre faner. Hver fane husker hvor langt ned du hadde bladd.
-const TABS = ["swing", "technique", "chat"], scroll = {};
+const TABS = ["swing", "technique", "rounds"], scroll = {};
 let now = "swing";
 export function openTab(name) {
   if (name !== now) scroll[now] = window.scrollY;

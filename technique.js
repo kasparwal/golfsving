@@ -1,4 +1,4 @@
-// Teknikkhjelp som virker uten nett og uten Claude. Fremre = siden nærmest målet, så teksten gjelder begge hender.
+// Teknikkhjelp som virker uten nett. Fremre = siden nærmest målet, så teksten gjelder begge hender.
 export const TOPICS = [
   { id: "grep", name: "Grep",
     intro: "Grepet styrer hvor køllebladet peker i treff. Sjekk det først hvis ballen ofte skrur samme vei.",
@@ -16,8 +16,7 @@ export const TOPICS = [
       ["Køllen glir, eller hansken slites i håndflaten", "Flytt grepet lenger ut i fingrene på fremre hånd."],
       ["Stive armer og kort sving", "Klem hardt i tre sekunder, slipp til halvparten, og sving med det trykket."],
     ],
-    drill: "Ta grepet, slipp og ta det på nytt ti ganger om dagen. Se etter knokene og V-ene hver gang. Et nytt grep føles rart i starten, så slå halve slag først.",
-    ask: "Jeg vil ha hjelp med grepet mitt. " },
+    drill: "Ta grepet, slipp og ta det på nytt ti ganger om dagen. Se etter knokene og V-ene hver gang. Et nytt grep føles rart i starten, så slå halve slag først." },
   { id: "oppstilling", name: "Oppstilling",
     intro: "Mange svingfeil begynner før køllen beveger seg. Oppstillingen er også det enkleste å rette på.",
     how: [
@@ -32,8 +31,7 @@ export const TOPICS = [
       ["Ballen starter ofte til samme side", "Legg en kølle langs tærne og se hvor den faktisk peker."],
       ["Du mister balansen", "Stå litt nærmere, og kjenn at vekten er midt på foten og ikke på tærne."],
     ],
-    drill: "Legg en kølle på bakken mot målet og en langs tærne, som togskinner. Slå ti baller og still deg opp helt på nytt mellom hver.",
-    ask: "Jeg vil ha hjelp med oppstillingen og siktet mitt. " },
+    drill: "Legg en kølle på bakken mot målet og en langs tærne, som togskinner. Slå ti baller og still deg opp helt på nytt mellom hver." },
   { id: "chipping", name: "Chipping",
     intro: "Et lavt, kort slag fra like utenfor green. Ballen skal lande tidlig og rulle resten.",
     how: [
@@ -48,8 +46,7 @@ export const TOPICS = [
       ["Ballen skyter lavt over green (tynt treff)", "Ikke prøv å løfte ballen. La køllen børste gresset under den, så gir loftet høyde."],
       ["Ujevn lengde", "Bruk samme rolige tempo, og styr lengden med hvor langt tilbake du svinger."],
     ],
-    drill: "Legg et håndkle på landingspunktet. Chip ti baller med samme kølle og tell hvor mange som lander på det. Bytt kølle og se hvor mye rullen endrer seg.",
-    ask: "Jeg vil ha hjelp med chippingen min. " },
+    drill: "Legg et håndkle på landingspunktet. Chip ti baller med samme kølle og tell hvor mange som lander på det. Bytt kølle og se hvor mye rullen endrer seg." },
   { id: "putting", name: "Putting",
     intro: "Lengden avgjør de lange puttene, og retningen på bladet avgjør de korte.",
     how: [
@@ -65,8 +62,7 @@ export const TOPICS = [
       ["Du bommer på korte putter til samme side", "Sjekk siktet: legg en kølle eller en rett linje på bakken og se om bladet står vinkelrett på den."],
       ["Ballen hopper eller stopper tidlig", "Prøv å treffe midt på bladet, og la putteren bevege seg fritt gjennom ballen."],
     ],
-    drill: "Sett to peger så vidt bredere enn putteren og putt gjennom porten fra én meter til du har satt ti på rad. Avslutt med ti lange putter der du bare teller hvor mange som stopper innenfor en meter.",
-    ask: "Jeg vil ha hjelp med puttingen min. " },
+    drill: "Sett to peger så vidt bredere enn putteren og putt gjennom porten fra én meter til du har satt ti på rad. Avslutt med ti lange putter der du bare teller hvor mange som stopper innenfor en meter." },
   { id: "bunker", name: "Bunker",
     intro: "Ved green skal du treffe sanden, ikke ballen. Sanden løfter ballen ut.",
     how: [
@@ -81,6 +77,5 @@ export const TOPICS = [
       ["Ballen flyr langt over green", "Du treffer ballen før sanden. Se på et punkt bak ballen i stedet for på ballen."],
       ["Køllen graver seg ned", "Åpne bladet litt mer, så sålen glir gjennom sanden."],
     ],
-    drill: "Tegn en strek i sanden i en øvingsbunker og sving uten ball. Få køllen til å gå ned på streken hver gang. Legg så ballen fem centimeter foran streken.",
-    ask: "Jeg vil ha hjelp med bunkerslagene mine. " },
+    drill: "Tegn en strek i sanden i en øvingsbunker og sving uten ball. Få køllen til å gå ned på streken hver gang. Legg så ballen fem centimeter foran streken." },
 ];
