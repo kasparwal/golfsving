@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Siden kan bare hente fra sin egen adresse og de to stedene modellen ligger, så videoen ikke kan sendes andre steder. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; form-action 'none'">
+<!-- Siden kan bare snakke med sin egen adresse, de to stedene kroppsmodellen ligger, og Claude (bare når du bruker chatten). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com https://api.anthropic.com blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; style-src 'self'; form-action 'none'">
 <title>Golfsving</title>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -18,7 +18,13 @@
   <h1>Golfsving</h1>
   <p>Videoen blir på enheten din.</p>
 </header>
+<nav aria-label="Deler av appen">
+  <button id="go-swing" aria-current="page">Sving</button>
+  <button id="go-technique">Teknikk</button>
+  <button id="go-chat">Spør Claude</button>
+</nav>
 <main>
+<div id="tab-swing">
   <section id="setup" aria-label="Velg video">
     <label class="file" id="drop">
       <input type="file" id="file" accept="video/*,.mov,.mp4,.m4v,.webm">
@@ -63,6 +69,7 @@
       <p id="goalNow" class="verdict" hidden></p>
       <h2>Øv på dette</h2>
       <div id="advice"></div>
+      <button id="askSwing" hidden>Spør Claude om denne svingen</button>
       <div id="saved" hidden>
         <p class="note">Lagret på denne enheten.</p>
         <label>Kølle <input id="club" list="clubs" maxlength="40" autocomplete="off"></label>
@@ -134,6 +141,50 @@
       <li>Én person i bildet, og helst én sving per video.</li>
     </ul>
   </section>
+</div>
+
+<div id="tab-technique" hidden>
+  <div id="topics" role="group" aria-label="Velg tema"></div>
+  <p class="note">Fremre hånd og fot er nærmest målet: venstre hvis du slår høyrehendt, høyre hvis du slår venstrehendt.</p>
+  <article id="topic"></article>
+</div>
+
+<div id="tab-chat" hidden>
+  <section id="keyBox" aria-label="Koble til Claude">
+    <h2>Koble til Claude</h2>
+    <p>Chatten bruker din egen API-nøkkel fra Anthropic. Den er en egen konto med egen betaling, og bruken trekkes ikke fra et vanlig Claude-abonnement. Et svar koster vanligvis under en krone, og appen viser omtrent hva samtalen har kostet.</p>
+    <ol>
+      <li>Logg inn på <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener">platform.claude.com</a> og fyll på litt kreditt under Billing. Har du Max, Ultra eller Team, kan du hente månedlige API-kreditter på claude.ai under Settings, Billing.</li>
+      <li>Lag en nøkkel som er begrenset til ett arbeidsområde (Scope), og gi den gjerne en utløpsdato.</li>
+      <li>Kopier nøkkelen og lim den inn her.</li>
+    </ol>
+    <form id="keyForm">
+      <label>API-nøkkel <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+      <button id="keySave" class="primary">Koble til</button>
+    </form>
+    <p id="keyStatus" class="note warn" role="status" hidden></p>
+    <p class="note">Nøkkelen lagres bare i denne appen på denne enheten og sendes bare til Anthropic. Alle som får tak i den, kan bruke av kreditten din, så ikke del den. Du kan slette den på platform.claude.com når som helst.</p>
+  </section>
+  <section id="chatBox" aria-label="Samtale med Claude" hidden>
+    <p id="chatEmpty" class="note">Spør om hva som helst i golfen din. Legg ved en lagret sving eller et bilde, for eksempel av grepet, så blir svaret bedre.</p>
+    <ul id="messages"></ul>
+    <p id="chatStatus" role="status" hidden></p>
+    <form id="askForm">
+      <div id="askBox">
+        <textarea id="ask" rows="3" maxlength="4000" aria-label="Spørsmål til Claude" placeholder="For eksempel: Jeg slicer med driveren. Hva gjør jeg?"></textarea>
+        <div class="controls">
+          <label class="pick">Sving <select id="chatSwing"></select></label>
+          <label class="button"><span id="photoName">Legg ved bilde</span> <input type="file" id="photo" accept="image/*"></label>
+          <button id="send" class="primary">Send</button>
+        </div>
+        <div id="photoShow" hidden><img id="photoImg" alt="Bildet som legges ved"> <button type="button" id="photoDrop">Fjern bildet</button></div>
+      </div>
+    </form>
+    <p class="note">Det du skriver, bildet og svingen du velger (fire bilder av deg, målinger, kølle og notat) sendes til Anthropic. Videoen sendes aldri. Claude kan ta feil, og ser bare stillbilder.</p>
+    <p id="chatCost" class="note"></p>
+    <div class="controls"><button type="button" id="chatNew" hidden>Ny samtale</button><button type="button" id="keyRemove">Fjern nøkkelen</button></div>
+  </section>
+</div>
 </main>
 <script type="module" src="app.js"></script>
 </body>

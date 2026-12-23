@@ -37,6 +37,7 @@ export async function saveSwing({ key, ...result }) {
     $("notSaved").textContent = "Svingen kunne ikke lagres på enheten. Sjekk at det er ledig plass, og at du ikke bruker privat nettlesing.";
   }
   await refresh();
+  return current?.id;
 }
 export function notSaved(text) {
   current = null; $("goalNow").hidden = true; $("saved").hidden = true; $("notSaved").hidden = !text; $("notSaved").textContent = text;

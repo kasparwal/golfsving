@@ -1,5 +1,7 @@
 import { PHASES, PHASE_NAMES, prepare, detectPhases, measure, advise, guessView, format } from "./analysis.js";
 import { saveSwing, notSaved, setGoal } from "./history-view.js";
+import { askAbout } from "./chat-view.js";
+import "./technique-view.js";
 
 const LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
@@ -200,7 +202,7 @@ async function render(warn = "") {
   $("metrics").replaceChildren(...Object.values(m).map((x) => el("tr", {}, el("th", { scope: "row", textContent: x.label }),
     el("td", {}, format(x), ...(x.rough && !x.unsure ? [el("small", { textContent: "omtrentlig" })] : [])))));
 
-  $("result").hidden = false;
+  $("result").hidden = false; $("askSwing").hidden = true;
   const cards = [], shots = {};
   for (const k of PHASES) {
     await seek(frames[phases[k]].t);
@@ -216,7 +218,11 @@ async function render(warn = "") {
   $("phases").replaceChildren(...cards);
   await go(phases.top);
   if (missing.size) notSaved("Svingen lagres når du har satt alle fire posisjonene.");
-  else await saveSwing({ key: `${source}|${range.map((t) => t.toFixed(2))}`, view, hand: picked("hand"), metrics: m, shots });
+  else {
+    const id = await saveSwing({ key: `${source}|${range.map((t) => t.toFixed(2))}`, view, hand: picked("hand"), metrics: m, shots });
+    $("askSwing").hidden = !id;
+    $("askSwing").onclick = () => askAbout("Hva bør jeg øve på ut fra denne svingen?", id);
+  }
 }
 
 async function setPhase(k) {

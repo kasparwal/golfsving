@@ -1,6 +1,8 @@
 import { evaluate } from "../goal.js";
 import { prepare, detectPhases, measure, advise, guessView, format, ZONES } from "../analysis.js";
 import { compare, series, exportText, parseImport } from "../history.js";
+import { describe, request, cost, dollars, explain, keyProblem, blocks, bold } from "../chat.js";
+import { TOPICS } from "../technique.js";
 import { swing, TRUE } from "./synthetic.js";
 const log = globalThis.print || console.log;
 let failed = 0;
@@ -84,5 +86,21 @@ ok("uendret sving gir falsk melding i høyst ca 10 %", wrong / 4000 < 0.11, (100
 ok("sonene følger rådene", Object.entries(ZONES).every(([k, z]) => z.filter(Number.isFinite).every((e) => {
   const tip = (v) => advise({ [k]: { value: v, unit: "%" } }, "front").length + advise({ [k]: { value: v, unit: "%" } }, "back").length;
   const out = e === z[0] ? -0.1 : 0.1; return tip(e + out) > 0 && tip(e - out) === 0; })));
+// Chat og teknikk
+const S1 = { ...A1, note: "øvde på tempo" }, about = describe(S1);
+ok("svingen beskrives for Claude", /høyrehendt/.test(about) && /7-jern/.test(about) && /øvde på tempo/.test(about) && /Hode sideveis til toppen: −/.test(about) && /Hodet flytter/.test(about));
+ok("usikre målinger sendes som usikre", /Hofterotasjon til toppen: Usikker\n/.test(describe(rec("c", { m: om }, A1.date))));
+const talk = [{ role: "user", text: "Hei", swing: { shots, about }, photo: "data:image/jpeg;base64,BBBB" }, { role: "assistant", text: "Svar", cut: "x" }, { role: "user", text: "Mer" }];
+const rq = request(talk), c0 = rq.messages[0].content;
+ok("fire svingbilder, ett eget bilde og spørsmålet til slutt", c0.filter((b) => b.type === "image").length === 5 && c0.at(-1).text === "Hei" && c0.some((b) => b.text === about));
+ok("meldinger har bare rolle og innhold", rq.messages.every((m) => Object.keys(m).join() === "role,content") && rq.messages.length === 3);
+ok("bilder fra andre steder sendes ikke", request([{ role: "user", text: "x", photo: "https://example.com/a.jpg" }]).messages[0].content.length === 1);
+ok("kostnad regnes ut", near(cost({ input_tokens: 1e6, output_tokens: 1e5, cache_read_input_tokens: 1e6 }), 6.2, 1e-9) && cost(undefined) === 0 && dollars(0.034) === "0,03 dollar");
+ok("feil forklares", /kreditter/.test(explain(400, "Your credit balance is too low")) && /virker ikke/.test(explain(401)) && /Scope/.test(explain(400, "must include the anthropic-workspace-id header")) && /nettet/.test(explain(undefined, "x")));
+ok("nøkkelformat", !keyProblem("sk-ant-api03-" + "a".repeat(40)) && !!keyProblem("sk-ant-admin01-" + "a".repeat(40)) && !!keyProblem("hei"));
+const bl = blocks("Intro **viktig**\n\n- a\n- b\n\n1. x\n\n2. y\nslutt");
+ok("svar deles i avsnitt og lister", bl.map((b) => b.type + b.lines.length).join() === "p1,ul2,ol2,p1", bl.map((b) => b.type + b.lines.length).join());
+ok("uthevet tekst", bold("a **b** c").map((x) => x.strong).join() === "false,true,false");
+ok("alle tema er komplette", TOPICS.length === 5 && TOPICS.every((t) => t.how.length > 3 && t.faults.length > 2 && t.faults.every((f) => f.length === 2) && t.drill && t.ask));
 log(failed ? `${failed} FEILET` : "ALLE BESTÅTT");
 globalThis.testFailed = failed;
