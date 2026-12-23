@@ -1,4 +1,5 @@
 import { PHASES, PHASE_NAMES, prepare, detectPhases, measure, advise, guessView, format } from "./analysis.js";
+import { saveSwing, notSaved } from "./history-view.js";
 
 const LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
@@ -8,6 +9,7 @@ const $ = (id) => document.getElementById(id);
 const video = $("video"), overlay = $("overlay");
 const picked = (name) => document.querySelector(`input[name=${name}]:checked`).value;
 let url = null, frames = [], data = null, phases = null, detector = null, stamp = 0, busy = false, range = [0, 0];
+let source = "", missing = new Set(); // hvilken video det er, og posisjoner brukeren må sette selv
 
 function status(text, warn = false) {
   $("status").textContent = text || "";
@@ -38,6 +40,7 @@ export async function load(file) {
   if (url) URL.revokeObjectURL(url);
   frames = []; data = phases = null;
   $("result").hidden = true; $("work").hidden = true; $("analyse").disabled = true;
+  source = `${file.name}|${file.size}|${file.lastModified}`; notSaved("");
   $("fileName").textContent = file.name; $("fileHint").textContent = "Klikk for å bytte video";
   url = URL.createObjectURL(file);
   try {
@@ -125,7 +128,7 @@ export async function analyse() {
   const awake = await navigator.wakeLock?.request("screen").catch(() => null); // hold skjermen på
   for (const id of ["analyse", "file", "play", "prev", "next", "scrub", "setFrom", "setTo"]) $(id).disabled = true;
   $("result").hidden = true; $("progress").hidden = false; $("progress").value = 0;
-  frames = []; data = phases = null;
+  frames = []; data = phases = null; missing = new Set(); notSaved("");
   const aspect = video.videoWidth / video.videoHeight;
   try {
     await getDetector();
@@ -146,6 +149,7 @@ export async function analyse() {
     phases = detectPhases(data);
     let warn = "";
     if (!phases) {
+      missing = new Set(PHASES);
       const k = (f) => Math.round(f * (frames.length - 1));
       phases = { address: k(0.05), top: k(0.4), impact: k(0.6), finish: k(0.95) };
       warn = "Fant ikke en tydelig sving. Sett de fire posisjonene selv, eller avgrens videoen og prøv igjen.";
@@ -171,7 +175,14 @@ export async function analyse() {
 // ---------- Resultat ----------
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
-async function results(warn = "") {
+let queue = Promise.resolve();
+function results(warn) { // én om gangen, siden bildene hentes ved å spole i videoen
+  const job = queue.then(() => render(warn));
+  queue = job.catch(() => {});
+  return job;
+}
+async function render(warn = "") {
+  if (!phases) return;
   const view = picked("view"), m = measure(data, phases, { view, hand: picked("hand") });
   const tips = advise(m, view), seen = guessView(data, phases);
   if (!warn && seen && seen !== view) warn = `Dette ser ut som en video filmet ${seen === "front" ? "forfra" : "bakfra"}. Sjekk valget over, ellers blir målingene feil.`;
@@ -189,12 +200,13 @@ async function results(warn = "") {
     el("td", {}, format(x), ...(x.rough && !x.unsure ? [el("small", { textContent: "omtrentlig" })] : [])))));
 
   $("result").hidden = false;
-  const cards = [];
+  const cards = [], shots = {};
   for (const k of PHASES) {
     await seek(frames[phases[k]].t);
     const c = el("canvas", { width: 320, height: Math.round((320 * video.videoHeight) / video.videoWidth) });
     c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
     bones(c.getContext("2d"), frames[phases[k]].lm, c.width, c.height);
+    shots[k] = c.toDataURL("image/jpeg", 0.8);
     const shot = el("button", { className: "shot", onclick: () => go(phases[k]) }, c);
     shot.setAttribute("aria-label", `Vis ${PHASE_NAMES[k].toLowerCase()} i videoen`);
     cards.push(el("div", { className: "phase" }, shot, el("strong", { textContent: PHASE_NAMES[k] }),
@@ -202,6 +214,8 @@ async function results(warn = "") {
   }
   $("phases").replaceChildren(...cards);
   await go(phases.top);
+  if (missing.size) notSaved("Svingen lagres når du har satt alle fire posisjonene.");
+  else await saveSwing({ key: `${source}|${range.map((t) => t.toFixed(2))}`, view, hand: picked("hand"), metrics: m, shots });
 }
 
 async function setPhase(k) {
@@ -212,7 +226,7 @@ async function setPhase(k) {
     return;
   }
   video.pause();
-  phases = next;
+  phases = next; missing.delete(k);
   await results();
   await go(phases[k]);
 }

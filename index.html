@@ -62,6 +62,13 @@
     <section id="result" hidden aria-label="Resultat">
       <h2>Øv på dette</h2>
       <div id="advice"></div>
+      <div id="saved" hidden>
+        <p class="note">Lagret på denne enheten.</p>
+        <label>Kølle <input id="club" list="clubs" maxlength="40" autocomplete="off"></label>
+        <label>Notat <input id="note" maxlength="200" autocomplete="off" placeholder="Hva øvde du på?"></label>
+        <datalist id="clubs"><option>Driver<option>3-wood<option>Hybrid<option>5-jern<option>7-jern<option>9-jern<option>Pitching wedge<option>Sand wedge</datalist>
+      </div>
+      <p id="notSaved" class="note" hidden></p>
       <h2>Nøkkelposisjoner</h2>
       <p class="note">Stemmer ikke et bilde? Finn riktig sted i videoen og trykk «Bruk bildet i videoen» under posisjonen.</p>
       <div id="phases"></div>
@@ -70,6 +77,36 @@
       <p class="note">Prosent er av overkroppslengden din. Pluss sideveis er mot målet. «Omtrentlig» betyr at ett kamera ikke kan måle dette nøyaktig. Rådene bygger på tommelfingerregler, så bruk tallene mest til å sammenligne dine egne svinger filmet fra samme sted.</p>
     </section>
   </div>
+
+  <section id="history" aria-label="Mine svinger" hidden>
+    <h2>Mine svinger</h2>
+    <p id="historyEmpty" class="note">Svingene du analyserer, blir lagret her på enheten, så du kan sammenligne dem.</p>
+    <div id="trend" hidden>
+      <div class="controls">
+        <label>Måling <select id="trendMetric"></select></label>
+        <label>Filmet <select id="trendView"></select></label>
+      </div>
+      <div id="chart"></div>
+      <p id="tip" hidden></p>
+      <p id="trendNote" class="note"></p>
+      <details><summary>Vis som tabell</summary><table><tbody id="trendRows"></tbody></table></details>
+    </div>
+    <p id="compareHint" class="note" hidden>Kryss av to svinger for å sammenligne dem.</p>
+    <div id="compare" hidden>
+      <h3>Sammenligning</h3>
+      <p id="compareNames" class="note"></p>
+      <p id="compareWarn" class="note warn">Svingene er filmet fra ulike vinkler, så målingene kan ikke sammenlignes.</p>
+      <div id="compareShots"></div>
+      <table id="compareTable"><thead><tr><th scope="col">Måling</th><th scope="col">Første</th><th scope="col">Siste</th><th scope="col">Endring</th></tr></thead><tbody id="compareRows"></tbody></table>
+    </div>
+    <ul id="swings"></ul>
+    <div class="controls">
+      <button id="export" hidden>Eksporter historikk</button>
+      <label class="button">Importer <input type="file" id="import" accept=".json,application/json"></label>
+    </div>
+    <p id="historyStatus" role="status" hidden></p>
+    <p class="note">Sletter du appen eller nettleserdataene, forsvinner historikken. Eksporter den av og til. Filen inneholder bilder av deg.</p>
+  </section>
 
   <section id="tips">
     <h2>Slik filmer du</h2>
